@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>За сколько бы ты?</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e12;
+    --surface: #17171f;
+    --surface2: #1f1f2b;
+    --border: #2a2a3a;
+    --accent: #7c6fff;
+    --accent2: #ff6b6b;
+    --text: #f0f0f5;
+    --muted: #888899;
+    --green: #4ade80;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 580px;
+    position: relative;
+  }
+
+  /* SCREENS */
+  .screen {
+    display: none;
+    animation: fadeIn .35s ease;
+  }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    overflow: hidden;
+  }
+
+  .card-img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    display: block;
+    filter: brightness(.75) saturate(.8);
+  }
+
+  .card-body { padding: 28px 28px 24px; }
+
+  .progress-bar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+  }
+  .progress-bar span {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    transition: background .4s;
+  }
+  .progress-bar span.done { background: var(--accent); }
+  .progress-bar span.current { background: var(--accent); opacity: .45; }
+
+  .question-tag {
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .question-text {
+    font-size: clamp(18px, 4vw, 22px);
+    font-weight: 700;
+    line-height: 1.4;
+    margin-bottom: 28px;
+    color: var(--text);
+  }
+
+  /* INPUT */
+  .input-wrap {
+    position: relative;
+    margin-bottom: 14px;
+  }
+  .input-wrap .currency {
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 18px;
+    pointer-events: none;
+  }
+  #amountInput {
+    width: 100%;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    color: var(--text);
+    font-size: 26px;
+    font-weight: 700;
+    padding: 16px 52px 16px 20px;
+    outline: none;
+    transition: border-color .2s;
+    caret-color: var(--accent);
+  }
+  #amountInput:focus { border-color: var(--accent); }
+  #amountInput::placeholder { color: var(--border); font-weight: 400; font-size: 18px; }
+
+  .input-hint {
+    min-height: 18px;
+    font-size: 13px;
+    color: var(--accent2);
+    margin: -4px 4px 12px;
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  .input-hint.show { opacity: 1; }
+
+  .btn-primary {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 700;
+    padding: 16px;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    margin-bottom: 12px;
+  }
+  .btn-primary:hover { opacity: .88; }
+  .btn-primary:active { transform: scale(.98); }
+
+  .btn-free {
+    width: 100%;
+    background: transparent;
+    color: var(--green);
+    border: 1px solid var(--green);
+    border-radius: 14px;
+    font-size: 14px;
+    padding: 12px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+    margin-bottom: 12px;
+  }
+  .btn-free:hover { background: var(--green); color: #0e0e12; }
+
+  .btn-secondary {
+    width: 100%;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    font-size: 14px;
+    padding: 12px;
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  .btn-secondary:hover { color: var(--text); border-color: var(--muted); }
+
+  /* RESULT SCREEN */
+  #resultScreen .card-body { padding: 28px; }
+
+  .result-label {
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .your-answer {
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .your-answer strong { color: var(--text); font-size: 18px; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .stat-box {
+    background: var(--surface2);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .stat-box.wide { grid-column: 1 / -1; }
+  .stat-num {
+    font-size: clamp(24px, 6vw, 32px);
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -.02em;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .stat-num.green { color: var(--green); }
+  .stat-num.red   { color: var(--accent2); }
+  .stat-desc { font-size: 13px; color: var(--muted); line-height: 1.3; }
+
+  /* BAR */
+  .agree-bar-wrap { margin-bottom: 18px; }
+  .agree-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .agree-bar-track {
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .agree-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 4px;
+    width: 0;
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* FINISH */
+  #finishScreen { text-align: center; padding: 40px 16px; }
+  .finish-emoji { font-size: 64px; margin-bottom: 16px; }
+  .finish-title { font-size: 28px; font-weight: 800; margin-bottom: 10px; }
+  .finish-sub { color: var(--muted); font-size: 16px; margin-bottom: 32px; }
+  .btn-restart {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 700;
+    padding: 16px 40px;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  .btn-restart:hover { opacity: .88; }
+
+  .btn-export {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    font-size: 14px;
+    padding: 12px 24px;
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+    margin-top: 12px;
+  }
+  .btn-export:hover { color: var(--text); border-color: var(--muted); }
+
+  /* INTRO */
+  #introScreen { text-align: center; padding: 48px 20px; }
+  .intro-logo { font-size: 48px; margin-bottom: 20px; }
+  .intro-title { font-size: clamp(26px, 6vw, 36px); font-weight: 800; margin-bottom: 12px; }
+  .intro-sub { color: var(--muted); font-size: 16px; line-height: 1.6; margin-bottom: 32px; }
+  .intro-rules {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: left;
+    margin-bottom: 28px;
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .intro-rules li { margin-left: 18px; }
+
+  @media (max-width: 420px) {
+    .card-body { padding: 20px 18px 18px; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .stat-box.wide { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- INTRO -->
+  <div id="introScreen" class="screen active">
+    <div class="intro-logo">💸</div>
+    <h1 class="intro-title">За сколько бы ты?</h1>
+    <p class="intro-sub">10 провокационных вопросов. Ответь честно — узнай, что думают другие.</p>
+    <div class="intro-rules">
+      <ul>
+        <li>Читай вопрос внимательно</li>
+        <li>Введи сумму, за которую готов это сделать</li>
+        <li>Или нажми "Не стал бы" — если никакие деньги не убедят</li>
+        <li>Сравни себя со статистикой других людей</li>
+      </ul>
+    </div>
+    <button class="btn-restart" onclick="startGame(this)">Начать игру</button>
+  </div>
+
+  <!-- QUESTION -->
+  <div id="questionScreen" class="screen">
+    <div class="card">
+      <img id="qImg" class="card-img" src="" alt="">
+      <div class="card-body">
+        <div class="progress-bar" id="progressBar"></div>
+        <div class="question-tag">Вопрос <span id="qNum">1</span> из 10</div>
+        <div class="question-text" id="qText"></div>
+        <div class="input-wrap">
+          <input type="text" id="amountInput" inputmode="numeric" placeholder="Введи сумму…" autocomplete="off">
+          <span class="currency">₽</span>
+        </div>
+        <div class="input-hint" id="amountHint"></div>
+        <button class="btn-primary" onclick="submitAnswer()">Ответить</button>
+        <button class="btn-free" onclick="submitFree()">Сделал бы бесплатно 😇</button>
+        <button class="btn-secondary" onclick="submitRefuse()">Не стал бы это делать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="resultScreen" class="screen">
+    <div class="card">
+      <img id="rImg" class="card-img" src="" alt="">
+      <div class="card-body">
+        <div class="your-answer" id="yourAnswer"></div>
+
+        <div class="agree-bar-wrap">
+          <div class="agree-bar-label">
+            <span>Согласились</span>
+            <span id="barPct">0%</span>
+          </div>
+          <div class="agree-bar-track">
+            <div class="agree-bar-fill" id="agreeBar"></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-num green" id="statAgree">0%</div>
+            <div class="stat-desc">согласились (<span id="statAgreeN">0</span> чел.)</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num red" id="statRefuse">0%</div>
+            <div class="stat-desc">отказались (<span id="statRefuseN">0</span> чел.)</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statFreeN">0</div>
+            <div class="stat-desc">сделали бы бесплатно 😇</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" id="statPaidN">0</div>
+            <div class="stat-desc">назвали конкретную сумму</div>
+          </div>
+          <div class="stat-box wide">
+            <div class="stat-num" id="statAvg">—</div>
+            <div class="stat-desc">средняя сумма среди назвавших цену</div>
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="nextQuestion()" id="nextBtn">Следующий вопрос →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FINISH -->
+  <div id="finishScreen" class="screen">
+    <div class="finish-emoji">🏆</div>
+    <div class="finish-title">Игра окончена!</div>
+    <div class="finish-sub" id="finishSub">Ты ответил на все вопросы</div>
+    <button class="btn-restart" onclick="restartGame()">Сыграть ещё раз</button>
+    <br>
+    <button class="btn-export" onclick="exportCSV()">⬇ Скачать статистику (.csv)</button>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    id: 1,
+    text: "Поменять расу на случайную на месяц?",
+    img: "images/1.jpg"
+  },
+  {
+    id: 2,
+    text: "Выпить залпом стакан 0.25 водки?",
+    img: "images/2.jpg"
+  },
+  {
+    id: 3,
+    text: "Уйти с работы прямо сейчас?",
+    img: "images/3.jpg"
+  },
+  {
+    id: 4,
+    text: "Покрасить волосы в случайный цвет?",
+    img: "images/4.jpg"
+  },
+  {
+    id: 5,
+    text: "Подстричься налысо?",
+    img: "images/5.jpg"
+  },
+  {
+    id: 6,
+    text: "Подойти к человеку в магазине с пачкой туалетной бумаги и спросить «Это ты столько какаешь?»",
+    img: "images/6.jpg"
+  },
+  {
+    id: 7,
+    text: "Работать в психиатрической больнице месяц?",
+    img: "images/7.jpg"
+  },
+  {
+    id: 8,
+    text: "Не общаться с людьми вообще целую неделю?",
+    img: "images/8.jpg"
+  },
+  {
+    id: 9,
+    text: "Прогуляться 20 минут по городу голым?",
+    img: "images/9.jpg"
+  },
+  {
+    id: 10,
+    text: "Не мыться, не пользоваться дезодорантом месяц?",
+    img: "images/10.jpg"
+  }
+];
+
+// Пустая заготовка статистики (на случай, если таблица недоступна).
+function emptyStats() {
+  const s = {};
+  QUESTIONS.forEach(q => {
+    s[q.id] = { sum: 0, paid: 0, free: 0, refuse: 0 };
+  });
+  return s;
+}
+
+let order = [];
+let currentIdx = 0;
+let stats = {};
+
+// Читаем готовые агрегаты из Google-таблицы (doGet).
+async function loadStats() {
+  stats = emptyStats();
+  try {
+    const res = await fetch(SCRIPT_URL, { method: 'GET' });
+    const data = await res.json();
+    QUESTIONS.forEach(q => {
+      const d = data[String(q.id)];
+      if (d) {
+        stats[q.id] = {
+          sum:    Number(d.sum)    || 0,
+          paid:   Number(d.paid)   || 0,
+          free:   Number(d.free)   || 0,
+          refuse: Number(d.refuse) || 0
+        };
+      }
+    });
+  } catch (err) {
+    // Таблица недоступна — остаёмся на пустых цифрах, игра не падает.
+    console.warn('Не удалось загрузить статистику из таблицы:', err);
+  }
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+async function startGame(btn) {
+  const label = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Загрузка…'; }
+  await loadStats();
+  if (btn) { btn.disabled = false; btn.textContent = label; }
+  order = shuffle(QUESTIONS);
+  currentIdx = 0;
+  showQuestion();
+}
+
+async function restartGame() {
+  await loadStats();
+  order = shuffle(QUESTIONS);
+  currentIdx = 0;
+  showQuestion();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function buildProgress(current, total) {
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = '';
+  for (let i = 0; i < total; i++) {
+    const s = document.createElement('span');
+    if (i < current) s.classList.add('done');
+    else if (i === current) s.classList.add('current');
+    bar.appendChild(s);
+  }
+}
+
+function showQuestion() {
+  const q = order[currentIdx];
+  document.getElementById('qNum').textContent = currentIdx + 1;
+  document.getElementById('qText').textContent = q.text;
+  document.getElementById('qImg').src = q.img;
+  buildProgress(currentIdx, order.length);
+  document.getElementById('amountInput').value = '';
+  clearAmountError();
+  showScreen('questionScreen');
+}
+
+// number formatting
+const amountInput = document.getElementById('amountInput');
+amountInput.addEventListener('input', function() {
+  let raw = this.value.replace(/\D/g, '');
+  if (raw.length > 7) raw = raw.slice(0, 7); // не больше 7 цифр (макс 1 000 000)
+  this.value = raw ? Number(raw).toLocaleString('ru-RU') : '';
+  clearAmountError();
+});
+// Обработчик 1 — отправка ответа с экрана вопроса.
+// stopPropagation гасит этот Enter, чтобы он не долетел до навигации.
+amountInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    e.stopPropagation();
+    submitAnswer();
+  }
+});
+
+// Обработчик 2 — переход к следующему вопросу с экрана результата.
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter') return;
+  if (document.getElementById('resultScreen').classList.contains('active')) {
+    nextQuestion();
+  }
+});
+
+function getRawAmount() {
+  return parseInt(amountInput.value.replace(/\s/g, '').replace(/ /g, ''), 10) || 0;
+}
+
+function formatMoney(n) {
+  return n.toLocaleString('ru-RU') + ' ₽';
+}
+
+const MAX_AMOUNT = 1000000; // лимит — до миллиона
+
+function showAmountError(msg) {
+  const hint = document.getElementById('amountHint');
+  hint.textContent = msg;
+  hint.classList.add('show');
+  amountInput.style.borderColor = 'var(--accent2)';
+  amountInput.focus();
+}
+
+function clearAmountError() {
+  document.getElementById('amountHint').classList.remove('show');
+  amountInput.style.borderColor = '';
+}
+
+function submitAnswer() {
+  const amount = getRawAmount();
+  if (!amount || amount < 1) {
+    showAmountError('Введи сумму больше нуля');
+    return;
+  }
+  if (amount > MAX_AMOUNT) {
+    showAmountError('Максимум — 1 000 000 ₽');
+    return;
+  }
+  clearAmountError();
+  recordAnswer(amount, false);
+}
+
+function submitFree() {
+  recordAnswer(0, false, true);
+}
+
+function submitRefuse() {
+  recordAnswer(0, true);
+}
+
+function recordAnswer(amount, refused, free) {
+  const q = order[currentIdx];
+  const s = stats[q.id];
+  // Оптимистично учитываем свой ответ в цифрах, которые сейчас покажем.
+  if (refused) {
+    s.refuse++;
+  } else if (free) {
+    s.free++;
+  } else {
+    s.paid++;
+    s.sum += amount;
+  }
+  logAnswer(q, amount, refused, free);
+  showResult(q, amount, refused, free);
+}
+
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw5sA9210W5LqYhwTBTLR4paJD5iMQj0vRU93xe6kBoMPCP15wOR2cAZCvz-B5mD_E/exec';
+
+function logAnswer(q, amount, refused, free) {
+  const entry = {
+    ts: new Date().toISOString(),
+    questionId: q.id,
+    question: q.text,
+    type: refused ? 'отказ' : free ? 'бесплатно' : 'сумма',
+    amount: refused || free ? 0 : amount
+  };
+
+  const log = JSON.parse(localStorage.getItem('zaskolk_log') || '[]');
+  log.push(entry);
+  localStorage.setItem('zaskolk_log', JSON.stringify(log));
+
+  fetch(SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify(entry)
+  }).catch(() => {});
+}
+
+function exportCSV() {
+  const log = JSON.parse(localStorage.getItem('zaskolk_log') || '[]');
+  if (!log.length) { alert('Пока нет записанных ответов.'); return; }
+
+  const rows = [['Дата и время', 'Вопрос', 'Тип ответа', 'Сумма (руб)']];
+  log.forEach(r => {
+    const date = new Date(r.ts).toLocaleString('ru-RU');
+    rows.push([date, r.question, r.type, r.amount]);
+  });
+
+  const csv = '﻿' + rows.map(r =>
+    r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')
+  ).join('\r\n');
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'zaskolk_stats_v4_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function animateNumber(el, target, suffix, duration) {
+  const start = Date.now();
+  const step = () => {
+    const t = Math.min(1, (Date.now() - start) / duration);
+    const ease = 1 - Math.pow(1 - t, 3);
+    const val = Math.round(ease * target);
+    el.textContent = val.toLocaleString('ru-RU') + suffix;
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function calcStats(s) {
+  const paidN   = s.paid;
+  const freeN   = s.free;
+  const refuseN = s.refuse;
+  const total   = paidN + freeN + refuseN;
+  const agreeN  = paidN + freeN;
+  const agreePct  = total ? Math.round(agreeN / total * 100) : 0;
+  const refusePct = total ? 100 - agreePct : 0;
+  const avgSum    = paidN > 0 ? Math.round(s.sum / paidN) : 0;
+  return { paidN, freeN, refuseN, agreeN, total, agreePct, refusePct, avgSum };
+}
+
+function showResult(q, amount, refused, free) {
+  const s = stats[q.id];
+  const { paidN, freeN, refuseN, agreeN, agreePct, refusePct, avgSum } = calcStats(s);
+
+  document.getElementById('rImg').src = q.img;
+
+  const ya = document.getElementById('yourAnswer');
+  if (refused) {
+    ya.innerHTML = `Твой ответ: <strong>Не стал бы</strong>`;
+  } else if (free) {
+    ya.innerHTML = `Твой ответ: <strong>Сделал бы бесплатно 😇</strong>`;
+  } else {
+    ya.innerHTML = `Твой ответ: <strong>${formatMoney(amount)}</strong>`;
+  }
+
+  document.getElementById('statAgree').textContent   = agreePct + '%';
+  document.getElementById('statAgreeN').textContent  = agreeN;
+  document.getElementById('statRefuse').textContent  = refusePct + '%';
+  document.getElementById('statRefuseN').textContent = refuseN;
+  document.getElementById('statFreeN').textContent   = freeN;
+  document.getElementById('statPaidN').textContent   = paidN;
+  document.getElementById('statAvg').textContent     = avgSum ? formatMoney(avgSum) : '—';
+
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.textContent = currentIdx + 1 < order.length ? 'Следующий вопрос →' : 'Посмотреть итоги →';
+
+  showScreen('resultScreen');
+
+  const fill = document.getElementById('agreeBar');
+  const pctLabel = document.getElementById('barPct');
+  fill.style.width = '0';
+  pctLabel.textContent = '0%';
+  setTimeout(() => {
+    fill.style.width = agreePct + '%';
+    let cur = 0;
+    const interval = setInterval(() => {
+      cur = Math.min(cur + 2, agreePct);
+      pctLabel.textContent = cur + '%';
+      if (cur >= agreePct) clearInterval(interval);
+    }, 20);
+  }, 80);
+}
+
+function nextQuestion() {
+  currentIdx++;
+  if (currentIdx >= order.length) {
+    showFinish();
+  } else {
+    showQuestion();
+  }
+}
+
+function showFinish() {
+  document.getElementById('finishSub').textContent = `Ты прошёл все 10 вопросов. Данные сохранены для следующих игроков!`;
+  showScreen('finishScreen');
+}
+</script>
+</body>
+</html>
